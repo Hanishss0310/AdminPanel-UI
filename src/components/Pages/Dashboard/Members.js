@@ -6,7 +6,7 @@ const RecentMembersTable = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    axios.get('http://localhost:4000/api/members')
+    axios.get('https://api.366daysfruit.com/api/members')
       .then(res => {
         setMembers(res.data);
         setLoading(false);
@@ -17,30 +17,45 @@ const RecentMembersTable = () => {
       });
   }, []);
 
-  if (loading) return <p className="p-4">Loading recent members...</p>;
+  if (loading) return <p className="p-4 text-gray-600">Loading recent members...</p>;
 
   return (
-    <div className="p-4">
-      <h2 className="text-xl font-semibold mb-4">Recent Members</h2>
-      <div className="overflow-x-auto rounded-lg shadow">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-100 text-gray-700 text-sm uppercase">
+    <div className="p-6 bg-white rounded-xl shadow-lg">
+      <h2 className="text-2xl font-bold text-green-700 mb-4">Recent Registered Members</h2>
+      <div className="overflow-x-auto rounded-md">
+        <table className="min-w-full divide-y divide-gray-200 border border-gray-200">
+          <thead className="bg-green-100 text-green-800 text-sm uppercase font-semibold">
             <tr>
               <th className="px-6 py-3 text-left">First Name</th>
               <th className="px-6 py-3 text-left">Last Name</th>
               <th className="px-6 py-3 text-left">Email</th>
               <th className="px-6 py-3 text-left">Phone</th>
+              <th className="px-6 py-3 text-left">Date</th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
+          <tbody className="bg-white divide-y divide-gray-100 text-sm text-gray-700">
             {members.map((member, index) => (
               <tr key={index} className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap">{member.firstName}</td>
-                <td className="px-6 py-4 whitespace-nowrap">{member.lastName}</td>
-                <td className="px-6 py-4 whitespace-nowrap">{member.email}</td>
-                <td className="px-6 py-4 whitespace-nowrap">{member.phone}</td>
+                <td className="px-6 py-4">{member.firstName}</td>
+                <td className="px-6 py-4">{member.lastName}</td>
+                <td className="px-6 py-4">{member.email}</td>
+                <td className="px-6 py-4">{member.phone}</td>
+                <td className="px-6 py-4">
+                  {new Date(member.createdAt).toLocaleDateString('en-IN', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric'
+                  })}
+                </td>
               </tr>
             ))}
+            {members.length === 0 && (
+              <tr>
+                <td colSpan="5" className="text-center py-4 text-gray-500">
+                  No members found.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

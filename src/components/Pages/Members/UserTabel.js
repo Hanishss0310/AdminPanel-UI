@@ -6,7 +6,7 @@ const UserTable = () => {
 
   const fetchUsers = async () => {
     try {
-      const res = await fetch('http://localhost:4000/api/registers');
+      const res = await fetch('https://api.366daysfruit.com/api/registers');
       const data = await res.json();
       setUsers(data);
     } catch (err) {
@@ -20,9 +20,45 @@ const UserTable = () => {
     fetchUsers();
   }, []);
 
+  const downloadCSV = () => {
+    const csvRows = [
+      ['First Name', 'Last Name', 'Email', 'Phone', 'Shop Name'],
+      ...users.map(user => [
+        user.firstName,
+        user.lastName,
+        user.email,
+        user.phone,
+        user.shopName
+      ])
+    ];
+
+    const csvContent = csvRows.map(row =>
+      row.map(cell => `"${cell}"`).join(',')
+    ).join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', 'registered_users.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <div className="w-full px-4 py-6 overflow-x-auto">
-      <h2 className="text-xl font-semibold text-gray-800 mb-4">Registered Users</h2>
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-xl font-semibold text-gray-800">Registered Users</h2>
+        <button
+          onClick={downloadCSV}
+          className="px-4 py-2 bg-green-600 text-white text-sm rounded hover:bg-green-700"
+        >
+          Export CSV
+        </button>
+      </div>
+
       {loading ? (
         <p className="text-gray-600">Loading...</p>
       ) : users.length === 0 ? (

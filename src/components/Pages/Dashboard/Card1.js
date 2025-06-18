@@ -4,21 +4,28 @@ import axios from "axios";
 
 const Card1 = () => {
   const [data, setData] = useState({
-    totalIncome: 0,
+    totalIncome: 0,      // Optional if not returned by backend
     totalOrders: 0,
     totalUsers: 0,
     totalItems: 0
   });
 
   useEffect(() => {
-    axios.get("http://localhost:4000/api/dashboard")
-      .then(res => setData(res.data))
+    axios.get("https://api.366daysfruit.com/api/summary")
+      .then(res => {
+        setData(prev => ({
+          ...prev,
+          totalOrders: res.data.totalOrders,
+          totalUsers: res.data.totalUsers,
+          totalItems: res.data.totalProducts
+        }));
+      })
       .catch(err => console.error("Dashboard fetch error:", err));
   }, []);
 
   return (
     <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-      {/* Total Income Card */}
+      {/* Total Income Card (optional - static for now) */}
       <div className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white p-6 rounded-2xl shadow-lg flex items-center justify-between">
         <div>
           <h4 className="text-sm opacity-80">Total Income</h4>
