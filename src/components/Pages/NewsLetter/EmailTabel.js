@@ -6,7 +6,7 @@ const EmailTable = () => {
 
   const fetchEmails = async () => {
     try {
-      const res = await fetch('https://api.366daysfruit.com/api/newsletter');
+      const res = await fetch('http://localhost:4000/api/newsletter');
       if (!res.ok) throw new Error(`HTTP error! Status: ${res.status}`);
       
       const data = await res.json();

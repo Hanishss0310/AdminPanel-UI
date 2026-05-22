@@ -6,7 +6,7 @@ const UserTable = () => {
 
   const fetchUsers = async () => {
     try {
-      const res = await fetch('https://api.366daysfruit.com/api/registers');
+      const res = await fetch('http://localhost:4000/api/registers');
       const data = await res.json();
       setUsers(data);
     } catch (err) {

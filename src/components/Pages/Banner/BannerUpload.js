@@ -28,7 +28,7 @@ function BannerUpload() {
       setLoading(true);
       setMsg('');
 
-      const res = await fetch('https://api.366daysfruit.com/api/banner', {
+      const res = await fetch('http://localhost:4000/api/banner', {
         method: 'POST',
         body: formData,
       });

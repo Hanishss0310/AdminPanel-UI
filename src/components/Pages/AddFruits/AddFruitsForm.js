@@ -1,239 +1,262 @@
 import React, { useEffect, useState } from 'react';
-import { FaTrash } from 'react-icons/fa';
+import { FaEdit } from 'react-icons/fa';
 
-const AddFruitsForm = () => {
-  const [fruit, setFruit] = useState({
+export default function ProductListWithEdit() {
+  const [products, setProducts] = useState([]);
+  const [editingId, setEditingId] = useState(null);
+  const [editingPrice, setEditingPrice] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  // 🔹 Add product form state
+  const [formData, setFormData] = useState({
     name: '',
     weight: '',
     pieces: '',
     boxWeight: '',
     boxPrice: '',
     rating: '',
-    quantities: [''],
-    imageFile: null,
+    quantity: '',
+    image: null,
   });
 
-  const [imagePreview, setImagePreview] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [products, setProducts] = useState([]);
-  const [deletingId, setDeletingId] = useState(null);
-  const IMAGE_BASE_URL = 'https://api.366daysfruit.com/uploads/';
+  const API_BASE = 'http://localhost:4000';
+  const IMAGE_BASE_URL = 'http://localhost:4000/uploads/';
 
-  // Fetch existing fruits
+  // ================= FETCH PRODUCTS =================
+  const fetchProducts = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/products`);
+      const data = await res.json();
+      setProducts(data.reverse());
+    } catch (err) {
+      console.error('Fetch error:', err);
+    }
+  };
+
   useEffect(() => {
     fetchProducts();
   }, []);
 
-  const fetchProducts = async () => {
-    try {
-      const res = await fetch('https://api.366daysfruit.com/api/products');
-      const data = await res.json();
-      setProducts(data);
-    } catch (err) {
-      console.error('Error fetching products:', err);
-    }
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFruit((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  const handleQuantityChange = (index, value) => {
-    const updated = [...fruit.quantities];
-    updated[index] = value;
-    setFruit((prev) => ({ ...prev, quantities: updated }));
-  };
-
-  const addQuantityField = () => {
-    setFruit((prev) => ({ ...prev, quantities: [...prev.quantities, ''] }));
-  };
-
-  const removeQuantityField = (index) => {
-    const updated = fruit.quantities.filter((_, i) => i !== index);
-    setFruit((prev) => ({ ...prev, quantities: updated }));
-  };
-
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setFruit((prev) => ({ ...prev, imageFile: file }));
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const onSubmit = async (e) => {
+  // ================= ADD PRODUCT =================
+  const handleAddProduct = async (e) => {
     e.preventDefault();
-    setLoading(true);
 
-    const hasValidQuantities = fruit.quantities.some((q) => q.trim() !== '');
-    if (!hasValidQuantities) {
-      alert('❌ Please enter at least one quantity.');
-      setLoading(false);
+    if (!formData.image) {
+      alert('❌ Image is required');
       return;
     }
 
-    const formData = new FormData();
-    formData.append('name', fruit.name);
-    formData.append('weight', fruit.weight);
-    formData.append('pieces', fruit.pieces);
-    formData.append('boxWeight', fruit.boxWeight);
-    formData.append('boxPrice', fruit.boxPrice);
-    formData.append('rating', fruit.rating);
-    formData.append('quantity', JSON.stringify(fruit.quantities));
-    if (fruit.imageFile) {
-      formData.append('image', fruit.imageFile);
+    // ✅ FIX: Safe quantity handling
+    const quantityArray = formData.quantity
+      .split(',')
+      .map(q => q.trim())
+      .filter(q => q !== '');
+
+    if (quantityArray.length === 0) {
+      alert('❌ Enter at least one quantity (eg: 10kg,20kg)');
+      return;
     }
 
+    const form = new FormData();
+    form.append('name', formData.name);
+    form.append('weight', formData.weight);
+    form.append('pieces', formData.pieces);
+    form.append('boxWeight', formData.boxWeight);
+    form.append('boxPrice', formData.boxPrice);
+    form.append('rating', formData.rating);
+    form.append('quantity', JSON.stringify(quantityArray)); // ✅ IMPORTANT
+    form.append('image', formData.image);
+
     try {
-      const res = await fetch('https://api.366daysfruit.com/api/products', {
+      const res = await fetch(`${API_BASE}/api/products`, {
         method: 'POST',
-        body: formData,
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        alert(`❌ Failed to add fruit: ${data.error || 'Unknown error'}`);
-      } else {
-        alert('✅ Fruit added successfully!');
-        setFruit({
-          name: '',
-          weight: '',
-          pieces: '',
-          boxWeight: '',
-          boxPrice: '',
-          rating: '',
-          quantities: [''],
-          imageFile: null,
-        });
-        setImagePreview(null);
-        fetchProducts(); // Refresh list
-      }
-    } catch (err) {
-      alert('❌ Failed to connect to server. Please check your internet or server status.');
-      console.error('Fetch error:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // ✅ DELETE Function
-  const handleDeleteProduct = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this fruit?')) return;
-
-    try {
-      setDeletingId(id);
-      const res = await fetch(`https://api.366daysfruit.com/api/products/${id}`, {
-        method: 'DELETE',
+        body: form,
       });
 
       const result = await res.json();
 
-      if (res.ok) {
-        alert('✅ Fruit deleted');
-        fetchProducts(); // Refresh list
-      } else {
-        alert(`❌ Delete failed: ${result.error}`);
+      if (!res.ok) {
+        console.error(result);
+        alert('❌ Failed to add product');
+        return;
       }
+
+      alert('✅ Fruit added successfully');
+
+      // reset form
+      setFormData({
+        name: '',
+        weight: '',
+        pieces: '',
+        boxWeight: '',
+        boxPrice: '',
+        rating: '',
+        quantity: '',
+        image: null,
+      });
+
+      fetchProducts();
     } catch (err) {
-      console.error('Error deleting fruit:', err);
-      alert('❌ Error deleting fruit');
-    } finally {
-      setDeletingId(null);
+      console.error('Add error:', err);
+      alert('❌ Server error');
     }
   };
 
+  // ================= EDIT PRICE =================
+  const handleEditClick = (id, price) => {
+    setEditingId(id);
+    setEditingPrice(price);
+  };
+
+  const handleUpdatePrice = async (id) => {
+    if (!editingPrice || isNaN(editingPrice)) {
+      alert('❌ Enter valid price');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/products/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ boxPrice: editingPrice }),
+      });
+
+      if (res.ok) {
+        alert('✅ Price updated');
+        setEditingId(null);
+        fetchProducts();
+      } else {
+        alert('❌ Update failed');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('❌ Error updating price');
+    }
+    setLoading(false);
+  };
+
   return (
-    <div className="max-w-5xl mx-auto p-6 bg-white shadow-lg rounded-lg mt-6">
-      <h2 className="text-2xl font-bold text-green-700 mb-6 text-center">Add New Fruit</h2>
+    <div className="max-w-7xl mx-auto p-4">
 
-      <form onSubmit={onSubmit} className="space-y-5">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Form Inputs */}
-          {['name', 'weight', 'pieces', 'boxWeight', 'boxPrice', 'rating'].map((field) => (
-            <input
-              key={field}
-              type={field === 'boxPrice' || field === 'rating' ? 'number' : 'text'}
-              name={field}
-              value={fruit[field]}
-              onChange={handleChange}
-              required
-              placeholder={field.charAt(0).toUpperCase() + field.slice(1)}
-              className="p-3 border rounded w-full"
-            />
-          ))}
-        </div>
+      {/* ================= ADD PRODUCT FORM ================= */}
+      <h2 className="text-2xl font-bold mb-4">Add Fruit</h2>
 
-        {/* Quantity Fields */}
-        <div>
-          <label className="block mb-2 font-medium text-gray-700">Quantities</label>
-          {fruit.quantities.map((qty, index) => (
-            <div key={index} className="flex items-center gap-2 mb-2">
-              <input
-                type="text"
-                value={qty}
-                onChange={(e) => handleQuantityChange(index, e.target.value)}
-                placeholder="e.g. 1kg"
-                className="p-2 border rounded w-full"
-                required
-              />
-              {fruit.quantities.length > 1 && (
-                <button type="button" onClick={() => removeQuantityField(index)} className="text-red-500 text-lg font-bold">×</button>
-              )}
-            </div>
-          ))}
-          <button type="button" onClick={addQuantityField} className="text-green-600 mt-1 hover:underline">
-            + Add more quantity
-          </button>
-        </div>
+      <form
+        onSubmit={handleAddProduct}
+        className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10 bg-white p-4 rounded shadow"
+      >
+        <input
+          placeholder="Name"
+          required
+          className="border p-2"
+          value={formData.name}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+        />
 
-        {/* Image Upload */}
-        <div>
-          <label className="block mb-2 font-medium text-gray-700">Product Image</label>
-          <input type="file" accept="image/*" onChange={handleFileChange} required className="w-full" />
-          {imagePreview && (
-            <img src={imagePreview} alt="Preview" className="mt-4 w-40 h-40 object-cover rounded border" />
-          )}
-        </div>
+        <input
+          placeholder="Weight"
+          className="border p-2"
+          value={formData.weight}
+          onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
+        />
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded transition duration-300"
-        >
-          {loading ? 'Submitting...' : 'Add Fruit'}
+        <input
+          placeholder="Pieces"
+          className="border p-2"
+          value={formData.pieces}
+          onChange={(e) => setFormData({ ...formData, pieces: e.target.value })}
+        />
+
+        <input
+          placeholder="Box Weight"
+          className="border p-2"
+          value={formData.boxWeight}
+          onChange={(e) => setFormData({ ...formData, boxWeight: e.target.value })}
+        />
+
+        <input
+          placeholder="Box Price"
+          required
+          className="border p-2"
+          value={formData.boxPrice}
+          onChange={(e) => setFormData({ ...formData, boxPrice: e.target.value })}
+        />
+
+        <input
+          placeholder="Rating"
+          className="border p-2"
+          value={formData.rating}
+          onChange={(e) => setFormData({ ...formData, rating: e.target.value })}
+        />
+
+        <input
+          placeholder="Quantities (eg: 10kg,20kg)"
+          className="border p-2"
+          value={formData.quantity}
+          onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
+        />
+
+        <input
+          type="file"
+          required
+          className="border p-2"
+          onChange={(e) => setFormData({ ...formData, image: e.target.files[0] })}
+        />
+
+        <button className="bg-green-600 text-white py-2 rounded md:col-span-3">
+          Add Fruit
         </button>
       </form>
 
-      {/* ✅ Fruits List with Delete */}
-      <h3 className="text-xl font-semibold mt-10 mb-4">All Fruits</h3>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* ================= PRODUCT LIST ================= */}
+      <h2 className="text-2xl font-bold mb-6">Fruit Products</h2>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {products.map((item) => (
-          <div key={item._id} className="p-4 border rounded shadow-sm bg-gray-50">
-            <img src={`${IMAGE_BASE_URL}${item.image}`} alt={item.name} className="h-40 w-full object-cover rounded mb-2" />
-            <h4 className="font-bold">{item.name}</h4>
-            <p className="text-sm text-gray-600">{item.weight}</p>
-            <p className="text-sm text-gray-600">₹{item.boxPrice}</p>
-            <button
-              onClick={() => handleDeleteProduct(item._id)}
-              className="mt-2 text-red-600 text-sm flex items-center gap-1 hover:underline"
-              disabled={deletingId === item._id}
-            >
-              <FaTrash /> {deletingId === item._id ? 'Deleting...' : 'Delete'}
-            </button>
+          <div key={item._id} className="border rounded-lg shadow p-4 bg-white">
+            <img
+              src={`${IMAGE_BASE_URL}${item.image}`}
+              alt={item.name}
+              className="w-full h-48 object-cover rounded mb-3"
+            />
+
+            <h3 className="text-lg font-semibold">{item.name}</h3>
+
+            <div className="flex items-center mt-3">
+              <span className="font-medium">Box Price:</span>
+
+              {editingId === item._id ? (
+                <>
+                  <input
+                    type="number"
+                    value={editingPrice}
+                    onChange={(e) => setEditingPrice(e.target.value)}
+                    className="ml-2 border px-2 py-1 w-24"
+                  />
+                  <button
+                    onClick={() => handleUpdatePrice(item._id)}
+                    className="ml-2 text-green-600"
+                    disabled={loading}
+                  >
+                    Save
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="ml-2 text-blue-600">₹{item.boxPrice}</span>
+                  <button
+                    onClick={() => handleEditClick(item._id, item.boxPrice)}
+                    className="ml-3 text-yellow-600"
+                  >
+                    <FaEdit />
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         ))}
       </div>
     </div>
   );
-};
-
-export default AddFruitsForm;
+}
